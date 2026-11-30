@@ -13,7 +13,7 @@ def _topics(arg: str):
     names = list(TOPICS) if arg == "all" else [t.strip() for t in arg.split(",") if t.strip()]
     for n in names:
         if n not in TOPICS:
-            raise SystemExit(f"неизвестная тема «{n}»; доступны: {', '.join(TOPICS)}")
+            raise ValueError(f"неизвестная тема «{n}»; доступны: {', '.join(TOPICS)}")
     return names
 
 
@@ -21,9 +21,9 @@ def _levels(arg: str):
     try:
         lv = [int(x) for x in arg.split(",") if x.strip()]
     except ValueError:
-        raise SystemExit("уровни задаются числами через запятую, например 1,2,3") from None
+        raise ValueError("уровни задаются числами через запятую, например 1,2,3") from None
     if not lv or any(x not in LEVELS for x in lv):
-        raise SystemExit("уровень должен быть 1, 2 или 3")
+        raise ValueError("уровень должен быть 1, 2 или 3")
     return lv
 
 
@@ -90,9 +90,16 @@ def main(argv=None, input_fn=input, out=None) -> int:
         r = check(p, args.answer)
         say(r.message)
         return 0 if r.correct else 1
+    if args.cmd in {"worksheet", "drill"}:
+        try:
+            ws = build_worksheet(
+                _topics(args.topics), _levels(args.levels), args.count,
+                getattr(args, "variants", 1), args.seed, getattr(args, "title", None),
+            )
+        except ValueError as exc:
+            say(str(exc))
+            return 2
     if args.cmd == "worksheet":
-        ws = build_worksheet(_topics(args.topics), _levels(args.levels), args.count, args.variants,
-                             args.seed, args.title)
         ext = args.out.rsplit(".", 1)[-1].lower()
         if ext == "pdf":
             from .pdf import write_pdf
@@ -107,7 +114,6 @@ def main(argv=None, input_fn=input, out=None) -> int:
         say(f"Готово: {args.out} ({args.variants} вар. × {args.count} задач)")
         return 0
     if args.cmd == "drill":
-        ws = build_worksheet(_topics(args.topics), _levels(args.levels), args.count, 1, args.seed)
         score, missed = 0, []
         for i, p in enumerate(ws.variants[0], 1):
             say(f"\nЗадача {i}/{args.count}. {p.text}")

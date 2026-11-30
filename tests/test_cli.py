@@ -65,6 +65,13 @@ class TestCli(unittest.TestCase):
                 self.assertNotIn("answer", problem)
                 self.assertNotIn("steps", problem)
 
+    def test_invalid_generation_options_return_usage_error(self):
+        for options in (["drill", "--count", "0"], ["worksheet", "--topics", "unknown"]):
+            with self.subTest(options=options):
+                code, output = run(options)
+                self.assertEqual(code, 2)
+                self.assertTrue(output.strip())
+
     def test_worksheet_formats(self):
         with tempfile.TemporaryDirectory() as d:
             for name in ("a.md", "a.json", "a.pdf"):
@@ -80,8 +87,7 @@ class TestCli(unittest.TestCase):
     def test_worksheet_rejects_bad_args(self):
         for argv in (["worksheet", "--topics", "zzz"], ["worksheet", "--levels", "4"],
                      ["worksheet", "--levels", "a"]):
-            with self.assertRaises(SystemExit):
-                run(argv)
+            self.assertEqual(run(argv)[0], 2)
 
     def test_drill_scoring(self):
         from mathgen.worksheet import build_worksheet
